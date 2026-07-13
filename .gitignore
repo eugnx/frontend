@@ -1,0 +1,14 @@
+/.env
+/.env.local
+/.env.*.local
+
+/backend/target/
+/backend/.mvn/wrapper/maven-wrapper.jar
+
+/frontend/.next/
+/frontend/node_modules/
+
+/.idea/
+/.vscode/
+*.log
+Thumbs.db
