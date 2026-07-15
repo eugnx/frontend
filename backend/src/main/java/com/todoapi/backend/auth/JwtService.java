@@ -22,6 +22,8 @@ public class JwtService {
     public JwtService(
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.expiration-ms}") long expirationMs) {
+        validateSecret(secret);
+        validateExpiration(expirationMs);
         this.signingKey = buildSigningKey(secret);
         this.expirationMs = expirationMs;
     }
@@ -65,5 +67,21 @@ public class JwtService {
 
     private SecretKey buildSigningKey(String secret) {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private void validateSecret(String secret) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("JWT_SECRET must be configured.");
+        }
+
+        if (secret.getBytes(StandardCharsets.UTF_8).length < 32) {
+            throw new IllegalStateException("JWT_SECRET must be at least 32 bytes long.");
+        }
+    }
+
+    private void validateExpiration(long expirationMs) {
+        if (expirationMs <= 0) {
+            throw new IllegalStateException("JWT expiration must be greater than zero.");
+        }
     }
 }

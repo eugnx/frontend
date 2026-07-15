@@ -1,5 +1,6 @@
 package com.todoapi.backend.auth;
 
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,9 +25,10 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final AuthRateLimitService authRateLimitService;
 
     @Transactional
-    public AuthResponse register(RegisterRequest request) {
+    public AuthSession register(RegisterRequest request) {
         String normalizedEmail = normalizeEmail(request.email());
         if (userRepository.existsByEmail(normalizedEmail)) {
             throw new DuplicateResourceException("An account with that email already exists.");
@@ -41,10 +43,18 @@ public class AuthService {
         return buildAuthResponse(savedUser);
     }
 
-    public AuthResponse login(LoginRequest request) {
+    public AuthSession login(LoginRequest request, String clientIp) {
         String normalizedEmail = normalizeEmail(request.email());
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(normalizedEmail, request.password()));
+        authRateLimitService.assertLoginAllowed(normalizedEmail, clientIp);
+
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(normalizedEmail, request.password()));
+            authRateLimitService.recordSuccess(normalizedEmail, clientIp);
+        } catch (BadCredentialsException ex) {
+            authRateLimitService.recordFailure(normalizedEmail, clientIp);
+            throw ex;
+        }
 
         User user = userRepository.findByEmail(normalizedEmail)
                 .orElseThrow(() -> new IllegalStateException("Authenticated user could not be found."));
@@ -56,9 +66,9 @@ public class AuthService {
         return UserResponse.from(user);
     }
 
-    private AuthResponse buildAuthResponse(User user) {
+    private AuthSession buildAuthResponse(User user) {
         String token = jwtService.generateToken(user);
-        return new AuthResponse(token, jwtService.getExpirationMs(), UserResponse.from(user));
+        return new AuthSession(token, new AuthResponse(jwtService.getExpirationMs(), UserResponse.from(user)));
     }
 
     private String normalizeEmail(String email) {
