@@ -1,5 +1,3 @@
-export const AUTH_STORAGE_KEY = "taskflow-auth";
-
 export type AuthUser = {
   id: number;
   name: string;
@@ -8,13 +6,8 @@ export type AuthUser = {
 };
 
 export type AuthResponse = {
-  token: string;
   expiresIn: number;
   user: AuthUser;
-};
-
-export type StoredAuth = AuthResponse & {
-  issuedAt: number;
 };
 
 export type Credentials = {
@@ -25,11 +18,3 @@ export type Credentials = {
 export type RegistrationData = Credentials & {
   name: string;
 };
-
-export function isStoredAuthValid(auth: StoredAuth | null): auth is StoredAuth {
-  if (!auth?.token) {
-    return false;
-  }
-
-  return Date.now() < auth.issuedAt + auth.expiresIn;
-}

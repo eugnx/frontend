@@ -13,20 +13,19 @@ export class ApiError extends Error {
 
 type RequestOptions = Omit<RequestInit, "headers"> & {
   headers?: HeadersInit;
-  token?: string | null;
 };
 
 export async function apiFetch<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const { token, headers, ...rest } = options;
+  const { headers, ...rest } = options;
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...rest,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...headers,
     },
     cache: "no-store",

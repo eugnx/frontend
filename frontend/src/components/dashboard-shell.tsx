@@ -18,7 +18,7 @@ const EMPTY_TASK_FORM: TaskPayload = {
 
 export function DashboardShell() {
   const router = useRouter();
-  const { token, user, logout, refreshProfile } = useAuth();
+  const { user, logout, refreshProfile } = useAuth();
   const [profile, setProfile] = useState<AuthUser | null>(user);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -35,17 +35,12 @@ export function DashboardShell() {
     let isActive = true;
 
     const loadProfile = async () => {
-      if (!token) {
-        return;
-      }
-
       setIsProfileLoading(true);
       setError(null);
 
       try {
         const me = await apiFetch<AuthUser>("/auth/me", {
           method: "GET",
-          token,
         });
 
         if (isActive) {
@@ -54,7 +49,7 @@ export function DashboardShell() {
         }
       } catch (loadError) {
         if (loadError instanceof ApiError && loadError.status === 401) {
-          logout();
+          await logout();
           router.replace("/login");
           return;
         }
@@ -74,22 +69,17 @@ export function DashboardShell() {
     return () => {
       isActive = false;
     };
-  }, [logout, refreshProfile, router, token]);
+  }, [logout, refreshProfile, router]);
 
   useEffect(() => {
     let isActive = true;
 
     const loadTasks = async () => {
-      if (!token) {
-        return;
-      }
-
       setIsTasksLoading(true);
 
       try {
         const nextTasks = await apiFetch<Task[]>("/tasks", {
           method: "GET",
-          token,
         });
 
         if (isActive) {
@@ -97,7 +87,7 @@ export function DashboardShell() {
         }
       } catch (loadError) {
         if (loadError instanceof ApiError && loadError.status === 401) {
-          logout();
+          await logout();
           router.replace("/login");
           return;
         }
@@ -117,10 +107,10 @@ export function DashboardShell() {
     return () => {
       isActive = false;
     };
-  }, [logout, router, token]);
+  }, [logout, router]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     router.replace("/login");
   };
 
@@ -131,10 +121,6 @@ export function DashboardShell() {
 
   const handleTaskSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!token) {
-      return;
-    }
-
     setIsSaving(true);
     setError(null);
 
@@ -148,14 +134,12 @@ export function DashboardShell() {
       if (editingTaskId === null) {
         const createdTask = await apiFetch<Task>("/tasks", {
           method: "POST",
-          token,
           body: JSON.stringify(payload),
         });
         setTasks((currentTasks) => [createdTask, ...currentTasks]);
       } else {
         const updatedTask = await apiFetch<Task>(`/tasks/${editingTaskId}`, {
           method: "PUT",
-          token,
           body: JSON.stringify(payload),
         });
         setTasks((currentTasks) =>
@@ -168,7 +152,7 @@ export function DashboardShell() {
       resetTaskForm();
     } catch (saveError) {
       if (saveError instanceof ApiError && saveError.status === 401) {
-        logout();
+        await logout();
         router.replace("/login");
         return;
       }
@@ -193,14 +177,9 @@ export function DashboardShell() {
   };
 
   const handleToggleTask = async (task: Task) => {
-    if (!token) {
-      return;
-    }
-
     try {
       const updatedTask = await apiFetch<Task>(`/tasks/${task.id}`, {
         method: "PUT",
-        token,
         body: JSON.stringify({
           title: task.title,
           description: task.description ?? "",
@@ -222,7 +201,7 @@ export function DashboardShell() {
       }
     } catch (toggleError) {
       if (toggleError instanceof ApiError && toggleError.status === 401) {
-        logout();
+        await logout();
         router.replace("/login");
         return;
       }
@@ -232,14 +211,9 @@ export function DashboardShell() {
   };
 
   const handleDeleteTask = async (taskId: number) => {
-    if (!token) {
-      return;
-    }
-
     try {
       await apiFetch<void>(`/tasks/${taskId}`, {
         method: "DELETE",
-        token,
       });
 
       setTasks((currentTasks) =>
@@ -251,7 +225,7 @@ export function DashboardShell() {
       }
     } catch (deleteError) {
       if (deleteError instanceof ApiError && deleteError.status === 401) {
-        logout();
+        await logout();
         router.replace("/login");
         return;
       }
@@ -295,7 +269,7 @@ export function DashboardShell() {
             </p>
           </div>
 
-          <button className="ghost-button" onClick={handleLogout} type="button">
+          <button className="ghost-button" onClick={() => void handleLogout()} type="button">
             Logout
           </button>
         </header>
@@ -303,10 +277,11 @@ export function DashboardShell() {
         <div className="dashboard-grid">
           <article className="dashboard-card">
             <span>Session</span>
-            <strong>{token ? "Authenticated" : "Signed out"}</strong>
+            <strong>{profile ? "Authenticated" : "Signed out"}</strong>
             <p>
-              JWT auth is stored client-side so protected pages can reuse your
-              session between refreshes.
+              Your session is carried by a secure HTTP-only auth cookie, so the
+              browser can stay signed in without exposing the JWT to client-side
+              scripts.
             </p>
           </article>
 
@@ -354,7 +329,7 @@ export function DashboardShell() {
               ) : null}
             </div>
 
-            <form className="auth-form" onSubmit={handleTaskSubmit}>
+            <form className="auth-form" onSubmit={(event) => void handleTaskSubmit(event)}>
               <label className="field">
                 <span>Title</span>
                 <input
