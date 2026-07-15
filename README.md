@@ -39,3 +39,17 @@ Monorepo for a Spring Boot backend and Next.js frontend for a personal task mana
 - Phase 2: User authentication and JWT
 - Phase 3: Task management APIs
 - Phase 4+: Frontend auth and task workflows
+
+## Authentication Endpoints
+
+- `POST /api/auth/register` creates a user and returns a JWT.
+- `POST /api/auth/login` authenticates a user and returns a JWT.
+- `GET /api/auth/me` returns the authenticated user profile.
+
+## Task Endpoints
+
+- `GET /api/tasks` returns the authenticated user's tasks.
+- `GET /api/tasks/{id}` returns a single owned task.
+- `POST /api/tasks` creates a task for the authenticated user.
+- `PUT /api/tasks/{id}` updates an owned task, including completion status.
+- `DELETE /api/tasks/{id}` deletes an owned task.
